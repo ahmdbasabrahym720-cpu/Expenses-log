@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://www.gstatic.com https://*.firebaseio.com https://*.googleapis.com https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com data: blob:; script-src 'self' https://www.gstatic.com https://*.firebaseio.com https://*.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com;">
+  <title>منظومة تسجيل الورديات والمصاريف المتكاملة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- شريط الإشعارات الفورية -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- الشريط العلوي العام -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon"><i class="fa-solid fa-cash-register"></i></div>
+      <div>
+        <h1 class="brand-title">نظام الورديات والمصاريف المتكامل</h1>
+        <div class="cloud-status" id="cloudStatusBadge">
+          <span class="status-dot offline" id="cloudDot"></span>
+          <span id="cloudStatusText">جاري الاتصال بالسحابة...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="net-badge" id="globalNetBadge" title="حالة وسرعة الإنترنت">
+        <i class="fa-solid fa-wifi"></i>
+        <span id="globalNetText">فحص الاتصال...</span>
+      </div>
+      <button type="button" id="themeToggleBtn" class="icon-btn" aria-label="تبديل الوضع الليلي والنهاري" title="تبديل المظهر">
+        <i class="fa-solid fa-moon" id="themeIcon"></i>
+      </button>
+      <button type="button" id="logoutBtn" class="btn btn-danger-outline hidden">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>تسجيل الخروج</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="main-container">
+    <!-- ==================== 1. شاشة تسجيل الدخول ==================== -->
+    <section id="loginView" class="login-wrapper">
+      <div class="login-card">
+        <div class="login-header">
+          <div class="login-badge" id="portalBadge">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span id="portalBadgeText">بوابة الإدارة المركزية والمحاسبة</span>
+          </div>
+          <h2 id="loginPortalTitle">تسجيل الدخول للمنظومة</h2>
+          <p id="loginPortalSubtitle">أدخل اسم المستخدم وكلمة المرور الخاصة بك للمتابعة</p>
+        </div>
+
+        <form id="loginForm" class="login-form" autocomplete="off" novalidate>
+          <div class="form-group">
+            <label for="loginUsername">اسم المستخدم</label>
+            <div class="input-with-icon">
+              <i class="fa-solid fa-user"></i>
+              <input type="text" id="loginUsername" placeholder="أدخل اسم المستخدم" required autocomplete="off">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="loginPassword">كلمة المرور</label>
+            <div class="input-with-icon">
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="new-password">
+              <button type="button" id="togglePasswordBtn" class="password-eye" aria-label="إظهار أو إخفاء كلمة المرور">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="loginErrorBox" class="alert alert-danger hidden" role="alert"></div>
+
+          <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>تسجيل الدخول</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 2. لوحة المدير الرئيسي والمدير المساعد ==================== -->
+    <section id="adminView" class="dashboard-layout hidden">
+      <aside class="sidebar">
+        <div class="user-profile-box">
+          <div class="avatar-circle"><i class="fa-solid fa-user-tie"></i></div>
+          <div>
+            <strong id="adminDisplayName">المدير الرئيسي</strong>
+            <span class="role-tag" id="adminRoleLabel">إدارة المنظومة</span>
+          </div>
+        </div>
+
+        <nav class="side-nav" aria-label="قائمة المدير الرئيسي">
+          <button type="button" class="nav-item active" data-target="adminBranchesTab" data-perm="manageBranches">
+            <i class="fa-solid fa-store"></i>
+            <span>المحلات وإعداد الفروع</span>
+          </button>
+          <button type="button" class="nav-item" data-target="adminAddBranchTab" data-perm="addBranch">
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>إضافة محل جديد</span>
+          </button>
+          <button type="button" class="nav-item" data-target="adminAccountantsTab" data-perm="manageAccountants">
+            <i class="fa-solid fa-calculator"></i>
+            <span>إضافة وإدارة المحاسبين</span>
+          </button>
+          <button type="button" class="nav-item" data-target="adminAssistantsTab" data-perm="manageAssistants">
+            <i class="fa-solid fa-user-shield"></i>
+            <span>إضافة مدير رئيسي مساعد</span>
+          </button>
+          <button type="button" class="nav-item" data-target="adminProfileTab" data-perm="editAdminCredentials">
+            <i class="fa-solid fa-key"></i>
+            <span>تعديل بيانات المدير الرئيسي</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="dashboard-content">
+        <!-- تبويب 1: صفحة المحلات وإعداد كل فرع -->
+        <div id="adminBranchesTab" class="tab-panel active">
+          <div class="panel-header">
+            <div>
+              <h2>قائمة المحلات والفروع</h2>
+              <p>اضغط على أي فرع لنسخ رابطه الخاص أو إعداد مدير الفرع والمحاسب والكاشيريين وقوائم المصروفات</p>
+            </div>
+            <span class="count-pill" id="totalBranchesCount">0 فرع</span>
+          </div>
+
+          <div id="adminBranchesList" class="branches-grid"></div>
+
+          <!-- تفاصيل إعداد فرع محدد -->
+          <div id="branchSetupContainer" class="card-box mt-4 hidden">
+            <div class="panel-header border-bottom">
+              <div>
+                <h3 id="setupBranchTitle">إعدادات الفرع</h3>
+                <p id="setupBranchMeta" class="text-muted"></p>
+              </div>
+              <div class="flex-gap">
+                <button type="button" id="copyBranchLinkBtn" class="btn btn-secondary">
+                  <i class="fa-solid fa-link"></i>
+                  <span>نسخ رابط الفرع الخاص</span>
+                </button>
+                <button type="button" id="closeBranchSetupBtn" class="btn btn-outline">
+                  <i class="fa-solid fa-xmark"></i>
+                  <span>إغلاق</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setup-grid">
+              <!-- 1. إعداد مدير الفرع -->
+              <div class="sub-card">
+                <h4><i class="fa-solid fa-user-check"></i> 1. مدير الفرع</h4>
+                <p class="hint-text">يمتلك جميع صلاحيات المحاسب + مراجعة محادثات المحاسب والكاشير</p>
+                <form id="branchManagerForm" class="stack-form">
+                  <div class="form-group">
+                    <label for="bmName">اسم مدير الفرع</label>
+                    <input type="text" id="bmName" required placeholder="الاسم الكامل">
+                  </div>
+                  <div class="form-group">
+                    <label for="bmUsername">اسم المستخدم</label>
+                    <input type="text" id="bmUsername" required placeholder="اسم الدخول للفرع">
+                  </div>
+                  <div class="form-group">
+                    <label for="bmPassword">كلمة المرور (اتركها فارغة للإبقاء على الحالية عند التعديل)</label>
+                    <input type="password" id="bmPassword" placeholder="كلمة مرور قوية">
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm">حفظ بيانات مدير الفرع</button>
+                </form>
+              </div>
+
+              <!-- 2. تحديد المحاسب المسؤول -->
+              <div class="sub-card">
+                <h4><i class="fa-solid fa-file-invoice-dollar"></i> 2. المحاسب المسؤول عن الفرع</h4>
+                <p class="hint-text">يُختار من قائمة المحاسبين المضافين من المدير الرئيسي</p>
+                <form id="assignAccountantForm" class="stack-form">
+                  <div class="form-group">
+                    <label for="branchAccountantSelect">اختر المحاسب</label>
+                    <select id="branchAccountantSelect" required>
+                      <option value="">-- اختر محاسباً --</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm">ربط المحاسب بالفرع</button>
+                </form>
+              </div>
+
+              <!-- 3. إضافة كاشيريين للفرع -->
+              <div class="sub-card">
+                <h4><i class="fa-solid fa-users"></i> 3. كاشيريو الفرع</h4>
+                <form id="addCashierForm" class="stack-form">
+                  <div class="form-group">
+                    <label for="cashierName">اسم الكاشير</label>
+                    <input type="text" id="cashierName" required placeholder="اسم الكاشير">
+                  </div>
+                  <div class="form-group">
+                    <label for="cashierUsername">اسم المستخدم</label>
+                    <input type="text" id="cashierUsername" required placeholder="اسم الدخول">
+                  </div>
+                  <div class="form-group">
+                    <label for="cashierPassword">كلمة المرور</label>
+                    <input type="password" id="cashierPassword" required placeholder="كلمة المرور">
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-sm">إضافة كاشير للفرع</button>
+                </form>
+                <div id="branchCashiersList" class="mini-list mt-3"></div>
+              </div>
+            </div>
+
+            <!-- 4. قوائم المصروفات والإيرادات الخاصة بالفرع -->
+            <div class="sub-card mt-4">
+              <h4><i class="fa-solid fa-list-check"></i> 4. قوائم المصروفات والإيرادات الخاصة بالفرع (تظهر للكاشير)</h4>
+              <div class="lists-manager-grid">
+                <div class="list-box">
+                  <label>الموظفون (للسلف والرواتب)</label>
+                  <div class="inline-add">
+                    <input type="text" id="newEmployeeInput" placeholder="اسم الموظف">
+                    <button type="button" class="btn btn-secondary btn-sm add-branch-item-btn" data-list="employees">إضافة</button>
+                  </div>
+                  <ul id="list_employees" class="tag-list"></ul>
+                </div>
+
+                <div class="list-box">
+                  <label>الموردون</label>
+                  <div class="inline-add">
+                    <input type="text" id="newSupplierInput" placeholder="اسم المورد">
+                    <button type="button" class="btn btn-secondary btn-sm add-branch-item-btn" data-list="suppliers">إضافة</button>
+                  </div>
+                  <ul id="list_suppliers" class="tag-list"></ul>
+                </div>
+
+                <div class="list-box">
+                  <label>الملاك</label>
+                  <div class="inline-add">
+                    <input type="text" id="newOwnerInput" placeholder="اسم المالك">
+                    <button type="button" class="btn btn-secondary btn-sm add-branch-item-btn" data-list="owners">إضافة</button>
+                  </div>
+                  <ul id="list_owners" class="tag-list"></ul>
+                </div>
+
+                <div class="list-box">
+                  <label>أماكن الإيجار (مخازن / محلات)</label>
+                  <div class="inline-add">
+                    <input type="text" id="newRentInput" placeholder="اسم المخزن أو المحل">
+                    <button type="button" class="btn btn-secondary btn-sm add-branch-item-btn" data-list="rents">إضافة</button>
+                  </div>
+                  <ul id="list_rents" class="tag-list"></ul>
+                </div>
+
+                <div class="list-box">
+                  <label>هوالك المحل (سكر، شاي، إلخ)</label>
+                  <div class="inline-add">
+                    <input type="text" id="newWastageInput" placeholder="بند هوالك">
+                    <button type="button" class="btn btn-secondary btn-sm add-branch-item-btn" data-list="wastage">إضافة</button>
+                  </div>
+                  <ul id="list_wastage" class="tag-list"></ul>
+                </div>
+
+                <div class="list-box">
+                  <label>توضيب أرفف للمحل (أرفف، مسامير، إلخ)</label>
+                  <div class="inline-add">
+                    <input type="text" id="newShelvesInput" placeholder="بند توضيب">
+                    <button type="button" class="btn btn-secondary btn-sm add-branch-item-btn" data-list="shelves">إضافة</button>
+                  </div>
+                  <ul id="list_shelves" class="tag-list"></ul>
+                </div>
+
+                <div class="list-box">
+                  <label>إيرادات متعددة (كراتين، إلخ)</label>
+                  <div class="inline-add">
+                    <input type="text" id="newMiscRevInput" placeholder="بند إيراد متعدد">
+                    <button type="button" class="btn btn-secondary btn-sm add-branch-item-btn" data-list="miscRevenues">إضافة</button>
+                  </div>
+                  <ul id="list_miscRevenues" class="tag-list"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- تبويب 2: صفحة إضافة محل -->
+        <div id="adminAddBranchTab" class="tab-panel">
+          <div class="card-box max-w-600">
+            <h2>إضافة محل / فرع جديد</h2>
+            <p class="text-muted">أدخل بيانات الفرع بدقة ليتم توليد رابط دخول مستقل وآمن له</p>
+            <form id="addBranchForm" class="stack-form mt-3">
+              <div class="form-group">
+                <label for="branchNameInput">1. اسم الفرع</label>
+                <input type="text" id="branchNameInput" required placeholder="مثال: فرع القوصية الرئيسي">
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="branchGovInput">2. المحافظة</label>
+                  <input type="text" id="branchGovInput" required placeholder="مثال: أسيوط">
+                </div>
+                <div class="form-group">
+                  <label for="branchCenterInput">3. المركز</label>
+                  <input type="text" id="branchCenterInput" required placeholder="مثال: القوصية">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="branchAddressInput">4. الموقع بالتفاصيل</label>
+                <input type="text" id="branchAddressInput" required placeholder="الشارع، المعلم القريب...">
+              </div>
+              <div class="form-group">
+                <label for="branchPhoneInput">5. رقم هاتف الفرع (هاتف + واتساب)</label>
+                <input type="tel" id="branchPhoneInput" required placeholder="01xxxxxxxxx">
+              </div>
+              <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i>
+                <span>حفظ وإضافة الفرع</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- تبويب 3: صفحة إضافة المحاسبين -->
+        <div id="adminAccountantsTab" class="tab-panel">
+          <div class="grid-2-col">
+            <div class="card-box">
+              <h2>إضافة محاسب جديد</h2>
+              <p class="text-muted">المحاسب الواحد يمكن ربطه بعدة فروع لمراجعة وردياتها</p>
+              <form id="addAccountantForm" class="stack-form mt-3">
+                <div class="form-group">
+                  <label for="accNameInput">1. اسم المحاسب</label>
+                  <input type="text" id="accNameInput" required placeholder="الاسم الكامل للمحاسب">
+                </div>
+                <div class="form-group">
+                  <label for="accUsernameInput">2. اسم المستخدم</label>
+                  <input type="text" id="accUsernameInput" required placeholder="اسم الدخول">
+                </div>
+                <div class="form-group">
+                  <label for="accPasswordInput">3. الباسورد</label>
+                  <input type="password" id="accPasswordInput" required placeholder="كلمة المرور">
+                </div>
+                <button type="submit" class="btn btn-primary">إضافة المحاسب</button>
+              </form>
+            </div>
+
+            <div class="card-box">
+              <h3>المحاسبون المسجلون</h3>
+              <div id="accountantsListContainer" class="mini-list mt-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- تبويب 4: صفحة إضافة مدير رئيسي مساعد -->
+        <div id="adminAssistantsTab" class="tab-panel">
+          <div class="grid-2-col">
+            <div class="card-box">
+              <h2>إضافة مدير رئيسي مساعد</h2>
+              <p class="text-muted">حدد الصلاحيات المسموح بها للمدير المساعد بدقة</p>
+              <form id="addAssistantForm" class="stack-form mt-3">
+                <div class="form-group">
+                  <label for="asstNameInput">1. اسم المدير الرئيسي المساعد</label>
+                  <input type="text" id="asstNameInput" required placeholder="الاسم الكامل">
+                </div>
+                <div class="form-group">
+                  <label for="asstUsernameInput">2. اسم المستخدم</label>
+                  <input type="text" id="asstUsernameInput" required placeholder="اسم الدخول">
+                </div>
+                <div class="form-group">
+                  <label for="asstPasswordInput">3. الباسورد</label>
+                  <input type="password" id="asstPasswordInput" required placeholder="كلمة المرور">
+                </div>
+                <div class="form-group">
+                  <label>تحديد الصلاحيات:</label>
+                  <div class="checkbox-group">
+                    <label class="check-item"><input type="checkbox" id="permAddBranch" checked> إضافة محلات جديدة</label>
+                    <label class="check-item"><input type="checkbox" id="permManageBranches" checked> إدارة الفروع (مدير فرع، محاسب، كاشير، قوائم)</label>
+                    <label class="check-item"><input type="checkbox" id="permManageAccountants" checked> إضافة وإدارة المحاسبين</label>
+                    <label class="check-item"><input type="checkbox" id="permManageAssistants"> إضافة مديرين مساعدين</label>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">إضافة المدير المساعد</button>
+              </form>
+            </div>
+
+            <div class="card-box">
+              <h3>المديرون المساعدون الحاليون</h3>
+              <div id="assistantsListContainer" class="mini-list mt-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- تبويب 5: تعديل بيانات المدير الرئيسي -->
+        <div id="adminProfileTab" class="tab-panel">
+          <div class="card-box max-w-600">
+            <h2>تعديل بيانات دخول المدير الرئيسي</h2>
+            <p class="text-muted">يتم تشفير كلمة المرور الجديدة تلقائياً وحفظها سحابياً</p>
+            <form id="updateAdminCredsForm" class="stack-form mt-3">
+              <div class="form-group">
+                <label for="newAdminName">الاسم المعروض</label>
+                <input type="text" id="newAdminName" required>
+              </div>
+              <div class="form-group">
+                <label for="newAdminUsername">اسم المستخدم الجديد</label>
+                <input type="text" id="newAdminUsername" required>
+              </div>
+              <div class="form-group">
+                <label for="newAdminPassword">كلمة المرور الجديدة</label>
+                <input type="password" id="newAdminPassword" required placeholder="أدخل كلمة المرور الجديدة">
+              </div>
+              <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. لوحة المحاسب ومدير الفرع ==================== -->
+    <section id="auditorView" class="dashboard-layout hidden">
+      <aside class="sidebar">
+        <div class="user-profile-box">
+          <div class="avatar-circle"><i class="fa-solid fa-file-invoice"></i></div>
+          <div>
+            <strong id="auditorDisplayName">المحاسب</strong>
+            <span class="role-tag" id="auditorRoleLabel">مراجعة الورديات</span>
+          </div>
+        </div>
+
+        <nav class="side-nav" aria-label="قائمة المحاسب ومدير الفرع">
+          <button type="button" class="nav-item active" data-target="auditorBranchesTab">
+            <i class="fa-solid fa-shop"></i>
+            <span>المحلات والمراجعة اليومية</span>
+          </button>
+          <button type="button" class="nav-item" data-target="auditorEvaluationTab">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>تقييم الكاشيريين (العجز والزيادة)</span>
+          </button>
+          <button type="button" class="nav-item" data-target="auditorArchiveTab">
+            <i class="fa-solid fa-box-archive"></i>
+            <span>سجل الورديات القديمة</span>
+          </button>
+          <button type="button" id="bmChatAuditNavBtn" class="nav-item hidden" data-target="bmChatAuditTab">
+            <i class="fa-solid fa-comments"></i>
+            <span>مراجعة محادثات المحاسب والكاشير</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="dashboard-content">
+        <!-- تبويب 1: المحلات التابعة للمحاسب / مدير الفرع -->
+        <div id="auditorBranchesTab" class="tab-panel active">
+          <div class="panel-header">
+            <div>
+              <h2>الفروع الخاضعة للمراجعة</h2>
+              <p>اختر الفرع لعرض الكاشيريين ووردياتهم (صباحاً / مساءً / ليلاً) ومراجعة الاستلام والتسليم</p>
+            </div>
+          </div>
+
+          <div id="auditorBranchesGrid" class="branches-grid"></div>
+
+          <!-- تفاصيل ورديات الفرع المحدد -->
+          <div id="auditorBranchDetailBox" class="card-box mt-4 hidden">
+            <div class="panel-header border-bottom">
+              <div>
+                <h3 id="auditorSelectedBranchName">ورديات الفرع</h3>
+                <p class="text-muted">تنبيهات فروق الاستلام والتسليم وحساب صافي الوردية</p>
+              </div>
+              <button type="button" id="closeAuditorBranchBtn" class="btn btn-outline btn-sm">رجوع للفروع</button>
+            </div>
+
+            <!-- تنبيهات أخطاء الاستلام -->
+            <div id="handoverWarningsList" class="stack-list mt-3"></div>
+
+            <!-- قائمة ورديات الفرع للمراجعة -->
+            <div id="auditorShiftsList" class="shifts-review-list mt-3"></div>
+          </div>
+        </div>
+
+        <!-- تبويب 2: تقييم الكاشيريين -->
+        <div id="auditorEvaluationTab" class="tab-panel">
+          <div class="card-box">
+            <h2>تقييم الكاشيريين بناءً على العجز والزيادة</h2>
+            <p class="text-muted">إحصائية تراكمية لجميع الورديات التي تم حسابها واعتمادها</p>
+            <div class="table-responsive mt-3">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>اسم الكاشير</th>
+                    <th>الفرع</th>
+                    <th>عدد الورديات</th>
+                    <th>إجمالي العجز</th>
+                    <th>إجمالي الزيادة</th>
+                    <th>صافي الفرق</th>
+                    <th>التقييم</th>
+                  </tr>
+                </thead>
+                <tbody id="cashierEvaluationBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- تبويب 3: سجل الورديات القديمة -->
+        <div id="auditorArchiveTab" class="tab-panel">
+          <div class="card-box">
+            <div class="panel-header">
+              <div>
+                <h2>سجل الورديات القديمة لكل فرع</h2>
+                <p>أرشيف كامل لجميع الورديات المعتمدة والمنتهية</p>
+              </div>
+              <select id="archiveBranchFilter" class="compact-select">
+                <option value="all">جميع الفروع المتاحة</option>
+              </select>
+            </div>
+            <div id="auditorArchiveList" class="shifts-review-list mt-3"></div>
+          </div>
+        </div>
+
+        <!-- تبويب 4: مراجعة محادثات المحاسب والكاشير (خاص بمدير الفرع فقط) -->
+        <div id="bmChatAuditTab" class="tab-panel">
+          <div class="card-box">
+            <h2>رقابة ومراجعة محادثات المحاسب والكاشير</h2>
+            <p class="text-muted">صلاحية خاصة بمدير الفرع لمتابعة أي خلاف أو خطأ تم التراسل بشأنه في الورديات</p>
+            <div id="bmChatAuditList" class="stack-list mt-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. لوحة الكاشير ==================== -->
+    <section id="cashierView" class="dashboard-layout hidden">
+      <aside class="sidebar">
+        <div class="user-profile-box">
+          <div class="avatar-circle"><i class="fa-solid fa-user-tag"></i></div>
+          <div>
+            <strong id="cashierDisplayName">الكاشير</strong>
+            <span class="role-tag" id="cashierBranchLabel">الفرع</span>
+          </div>
+        </div>
+
+        <nav class="side-nav" aria-label="قائمة الكاشير">
+          <button type="button" class="nav-item active" data-target="cashierReceiveTab" id="navCashierReceive">
+            <i class="fa-solid fa-hand-holding-dollar"></i>
+            <span>1. وردية جديدة (الاستلام)</span>
+          </button>
+          <button type="button" class="nav-item locked" data-target="cashierWorkTab" id="navCashierWork">
+            <i class="fa-solid fa-cash-register"></i>
+            <span>2. العمل في الوردية</span>
+            <i class="fa-solid fa-lock lock-indicator" id="workLockIcon"></i>
+          </button>
+          <button type="button" class="nav-item locked" data-target="cashierDeliverTab" id="navCashierDeliver">
+            <i class="fa-solid fa-handshake"></i>
+            <span>3. تسليم الوردية</span>
+            <i class="fa-solid fa-lock lock-indicator" id="deliverLockIcon"></i>
+          </button>
+          <button type="button" class="nav-item" data-target="cashierHistoryTab" id="navCashierHistory">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>4. سجل الورديات</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div class="dashboard-content">
+        <!-- صفحة 1: وردية جديدة (الاستلام) -->
+        <div id="cashierReceiveTab" class="tab-panel active">
+          <div class="welcome-banner">
+            <div>
+              <h2 id="cashierWelcomeMsg">أهلاً بك في ورديتك الجديدة</h2>
+              <p>تعليمات الاستلام: يرجى عدّ فئات الدرج بدقة، ومراجعة المبلغ الجانبي، وإرفاق صور واضحة لأرصدة إنستاباي والمحفظة وماكينة فوري قبل بدء العمل.</p>
+            </div>
+            <div class="speed-card">
+              <div class="speed-row">
+                <span>حالة الإنترنت:</span>
+                <strong id="cashierNetStatus">متصل</strong>
+              </div>
+              <div class="speed-row">
+                <span>سرعة الاستجابة:</span>
+                <strong id="cashierNetSpeed">-- ms</strong>
+              </div>
+              <button type="button" id="retestSpeedBtn" class="btn btn-outline btn-xs mt-1">
+                <i class="fa-solid fa-rotate"></i> فحص السرعة الآن
+              </button>
+            </div>
+          </div>
+
+          <!-- تنبيه بالمبلغ المفترض استلامه من الكاشير السابق -->
+          <div id="expectedHandoverBanner" class="alert alert-info mt-3 hidden"></div>
+
+          <form id="receiveShiftForm" class="card-box mt-3">
+            <div class="panel-header border-bottom">
+              <h3>بيانات استلام الوردية</h3>
+              <div class="flex-gap">
+                <label for="shiftPeriodSelect">فترة الوردية:</label>
+                <select id="shiftPeriodSelect" class="compact-select" required>
+                  <option value="صباحاً">صباحاً</option>
+                  <option value="مساءً">مساءً</option>
+                  <option value="ليلاً">ليلاً</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 1. استلام الدرج بالفئات -->
+            <div class="sub-card mt-3">
+              <div class="panel-header">
+                <h4>1. استلام الدرج النقدي</h4>
+                <div class="flex-gap">
+                  <label for="recCurrencySelect">العملة:</label>
+                  <select id="recCurrencySelect" class="compact-select">
+                    <option value="ج.م">جنيه مصري (ج.م)</option>
+                    <option value="ريال">ريال سعودي</option>
+                    <option value="دولار">دولار أمريكي</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="denom-grid mt-2" id="recDenomGrid">
+                <div class="denom-item">
+                  <label for="rec_d_1">فئة 1</label>
+                  <input type="number" min="0" value="0" id="rec_d_1" data-denom="1" class="rec-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="rec_d_5">فئة 5</label>
+                  <input type="number" min="0" value="0" id="rec_d_5" data-denom="5" class="rec-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="rec_d_10">فئة 10</label>
+                  <input type="number" min="0" value="0" id="rec_d_10" data-denom="10" class="rec-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="rec_d_20">فئة 20</label>
+                  <input type="number" min="0" value="0" id="rec_d_20" data-denom="20" class="rec-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="rec_d_50">فئة 50</label>
+                  <input type="number" min="0" value="0" id="rec_d_50" data-denom="50" class="rec-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="rec_d_100">فئة 100</label>
+                  <input type="number" min="0" value="0" id="rec_d_100" data-denom="100" class="rec-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="rec_d_200">فئة 200</label>
+                  <input type="number" min="0" value="0" id="rec_d_200" data-denom="200" class="rec-denom-input">
+                </div>
+              </div>
+              <div class="total-strip mt-2">
+                <span>إجمالي استلام الدرج:</span>
+                <strong id="recDrawerTotalDisplay">0 ج.م</strong>
+              </div>
+            </div>
+
+            <!-- 2. استلام الجانبي -->
+            <div class="sub-card mt-3">
+              <h4>2. استلام الجانبي</h4>
+              <div class="form-group mt-2 max-w-300">
+                <label for="recSideInput">المبلغ المستلم في الجانبي</label>
+                <input type="number" min="0" step="0.01" id="recSideInput" value="0" required>
+              </div>
+            </div>
+
+            <!-- 3. المكن والفوري استلام (صور إجبارية) -->
+            <div class="sub-card mt-3">
+              <h4>3. المكن والفوري استلام (الصور إجبارية للمتابعة)</h4>
+              <div class="grid-3-col mt-2">
+                <div class="proof-box">
+                  <label for="recInstapayAmount">1. رصيد إنستاباي</label>
+                  <input type="number" min="0" step="0.01" id="recInstapayAmount" value="0" required>
+                  <label class="file-upload-label mt-2" for="recInstapayImg">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>إرفاق صورة رصيد إنستاباي *</span>
+                  </label>
+                  <input type="file" id="recInstapayImg" accept="image/*" class="hidden-file-input" data-preview="recInstapayPreview">
+                  <img id="recInstapayPreview" class="img-preview hidden" alt="معاينة إنستاباي">
+                </div>
+
+                <div class="proof-box">
+                  <label for="recWalletAmount">2. رصيد محفظة كاش</label>
+                  <input type="number" min="0" step="0.01" id="recWalletAmount" value="0" required>
+                  <label class="file-upload-label mt-2" for="recWalletImg">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>إرفاق صورة محفظة كاش *</span>
+                  </label>
+                  <input type="file" id="recWalletImg" accept="image/*" class="hidden-file-input" data-preview="recWalletPreview">
+                  <img id="recWalletPreview" class="img-preview hidden" alt="معاينة محفظة كاش">
+                </div>
+
+                <div class="proof-box">
+                  <label for="recFawryAmount">3. رصيد ماكينة فوري</label>
+                  <input type="number" min="0" step="0.01" id="recFawryAmount" value="0" required>
+                  <label class="file-upload-label mt-2" for="recFawryImg">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>إرفاق صورة ماكينة فوري *</span>
+                  </label>
+                  <input type="file" id="recFawryImg" accept="image/*" class="hidden-file-input" data-preview="recFawryPreview">
+                  <img id="recFawryPreview" class="img-preview hidden" alt="معاينة فوري">
+                </div>
+              </div>
+            </div>
+
+            <div class="total-strip grand mt-3">
+              <span>إجمالي الاستلام الكلي للوردية:</span>
+              <strong id="recGrandTotalDisplay">0 ج.م</strong>
+            </div>
+
+            <button type="submit" id="confirmReceiveBtn" class="btn btn-primary btn-block mt-3">
+              <i class="fa-solid fa-circle-check"></i>
+              <span>تأكيد الاستلام وفتح صفحة العمل في الوردية</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- صفحة 2: العمل في الوردية (المصروفات والإيرادات) -->
+        <div id="cashierWorkTab" class="tab-panel">
+          <div class="summary-bar">
+            <div class="sum-chip"><span>إجمالي الاستلام:</span><strong id="workRecSummary">0</strong></div>
+            <div class="sum-chip expense"><span>إجمالي المصروفات:</span><strong id="workExpSummary">0</strong></div>
+            <div class="sum-chip revenue"><span>إجمالي الإيرادات:</span><strong id="workRevSummary">0</strong></div>
+          </div>
+
+          <div class="grid-2-col mt-3">
+            <!-- 1. تسجيل المصروفات -->
+            <div class="card-box">
+              <h3 class="text-danger"><i class="fa-solid fa-arrow-up-from-bracket"></i> 1. تسجيل المصروفات (فلوس خارجة)</h3>
+              <form id="expenseForm" class="stack-form mt-3">
+                <div class="form-group">
+                  <label for="expenseCategorySelect">نوع المصروف</label>
+                  <select id="expenseCategorySelect" required>
+                    <option value="employees">مصروف موظفين (سلفة من الراتب)</option>
+                    <option value="suppliers">مصروف للموردين</option>
+                    <option value="customers">مصروف للعملاء (مع إبلاغ المدير)</option>
+                    <option value="owners">مصروفات للملاك</option>
+                    <option value="rents">مصروف إيجار (مخزن أو محل)</option>
+                    <option value="wastage">مصروف هوالك للمحل (سكر، شاي، إلخ)</option>
+                    <option value="shelves">مصروف توضيب أرفف للمحل</option>
+                  </select>
+                </div>
+
+                <!-- حقول ديناميكية حسب نوع المصروف -->
+                <div id="expenseDynamicFields"></div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="expenseAmountInput">المبلغ</label>
+                    <input type="number" min="0.01" step="0.01" id="expenseAmountInput" required placeholder="0.00">
+                  </div>
+                  <div class="form-group">
+                    <label for="expenseChannelSelect">الفلوس خرجت منين؟</label>
+                    <select id="expenseChannelSelect" required>
+                      <option value="الدرج النقدي">الدرج النقدي</option>
+                      <option value="الجانبي">الجانبي</option>
+                      <option value="مكنة فوري">مكنة فوري</option>
+                      <option value="محفظة كاش">محفظة كاش</option>
+                      <option value="انستاي باي">إنستاباي</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="expenseNotesInput">ملاحظات إضافية (اختياري)</label>
+                  <input type="text" id="expenseNotesInput" placeholder="أي تفاصيل إضافية">
+                </div>
+
+                <button type="submit" id="saveExpenseBtn" class="btn btn-danger btn-block">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>حفظ المصروف</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- 2. تسجيل الإيرادات -->
+            <div class="card-box">
+              <h3 class="text-success"><i class="fa-solid fa-arrow-right-to-bracket"></i> 2. تسجيل الإيرادات (فلوس داخلة)</h3>
+              <form id="revenueForm" class="stack-form mt-3">
+                <div class="form-group">
+                  <label for="revenueCategorySelect">نوع الإيراد</label>
+                  <select id="revenueCategorySelect" required>
+                    <option value="employee_repay">كانت على موظف (سداد موظف)</option>
+                    <option value="customer_repay">إيراد للعملاء (سداد مديونية عميل)</option>
+                    <option value="misc_revenue">إيراد متعدد (كراتين، إلخ)</option>
+                  </select>
+                </div>
+
+                <!-- حقول ديناميكية حسب نوع الإيراد -->
+                <div id="revenueDynamicFields"></div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="revenueAmountInput">المبلغ</label>
+                    <input type="number" min="0.01" step="0.01" id="revenueAmountInput" required placeholder="0.00">
+                  </div>
+                  <div class="form-group">
+                    <label for="revenueChannelSelect">الفلوس هتروح فين؟</label>
+                    <select id="revenueChannelSelect" required>
+                      <option value="الدرج النقدي">الدرج النقدي</option>
+                      <option value="الجانبي">الجانبي</option>
+                      <option value="مكنة فوري">مكنة فوري</option>
+                      <option value="محفظة كاش">محفظة كاش</option>
+                      <option value="انستاي باي">إنستاباي</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="revenueNotesInput">ملاحظات إضافية (اختياري)</label>
+                  <input type="text" id="revenueNotesInput" placeholder="أي تفاصيل إضافية">
+                </div>
+
+                <button type="submit" id="saveRevenueBtn" class="btn btn-success btn-block">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>حفظ الإيراد</span>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- جداول الحركات المسجلة في الوردية الحالية -->
+          <div class="grid-2-col mt-4">
+            <div class="card-box">
+              <h4>المصروفات المسجلة في الوردية</h4>
+              <div id="currentExpensesList" class="mini-list mt-2"></div>
+            </div>
+            <div class="card-box">
+              <h4>الإيرادات المسجلة في الوردية</h4>
+              <div id="currentRevenuesList" class="mini-list mt-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- صفحة 3: تسليم الوردية -->
+        <div id="cashierDeliverTab" class="tab-panel">
+          <form id="deliverShiftForm" class="card-box">
+            <div class="panel-header border-bottom">
+              <div>
+                <h3>تسليم الوردية وإغلاقها</h3>
+                <p class="text-muted">عدّ الدرج بدقة وأرفق صور أرصدة المكن والمحافظ وحدد الكاشير المستلم بعدك</p>
+              </div>
+            </div>
+
+            <!-- 1. تسليم الدرج بالفئات -->
+            <div class="sub-card mt-3">
+              <div class="panel-header">
+                <h4>1. تسليم الدرج النقدي</h4>
+                <div class="flex-gap">
+                  <label for="delCurrencySelect">العملة:</label>
+                  <select id="delCurrencySelect" class="compact-select">
+                    <option value="ج.م">جنيه مصري (ج.م)</option>
+                    <option value="ريال">ريال سعودي</option>
+                    <option value="دولار">دولار أمريكي</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="denom-grid mt-2">
+                <div class="denom-item">
+                  <label for="del_d_1">فئة 1</label>
+                  <input type="number" min="0" value="0" id="del_d_1" data-denom="1" class="del-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="del_d_5">فئة 5</label>
+                  <input type="number" min="0" value="0" id="del_d_5" data-denom="5" class="del-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="del_d_10">فئة 10</label>
+                  <input type="number" min="0" value="0" id="del_d_10" data-denom="10" class="del-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="del_d_20">فئة 20</label>
+                  <input type="number" min="0" value="0" id="del_d_20" data-denom="20" class="del-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="del_d_50">فئة 50</label>
+                  <input type="number" min="0" value="0" id="del_d_50" data-denom="50" class="del-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="del_d_100">فئة 100</label>
+                  <input type="number" min="0" value="0" id="del_d_100" data-denom="100" class="del-denom-input">
+                </div>
+                <div class="denom-item">
+                  <label for="del_d_200">فئة 200</label>
+                  <input type="number" min="0" value="0" id="del_d_200" data-denom="200" class="del-denom-input">
+                </div>
+              </div>
+              <div class="total-strip mt-2">
+                <span>إجمالي تسليم الدرج:</span>
+                <strong id="delDrawerTotalDisplay">0 ج.م</strong>
+              </div>
+            </div>
+
+            <!-- 2. تسليم الجانبي -->
+            <div class="sub-card mt-3">
+              <h4>2. تسليم الجانبي</h4>
+              <div class="form-row-2 mt-2">
+                <div class="form-group">
+                  <label>الجانبي المستلم أول الوردية</label>
+                  <input type="text" id="delSideReceivedReadonly" readonly class="readonly-input">
+                </div>
+                <div class="form-group">
+                  <label for="delSideInput">الجانبي الذي ستسلمه الآن</label>
+                  <input type="number" min="0" step="0.01" id="delSideInput" value="0" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. المكن والفوري تسليم (صور إجبارية) -->
+            <div class="sub-card mt-3">
+              <h4>3. المكن والفوري تسليم (الصور إجبارية للحفظ)</h4>
+              <div class="grid-3-col mt-2">
+                <div class="proof-box">
+                  <label for="delInstapayAmount">1. تسليم إنستاباي</label>
+                  <input type="number" min="0" step="0.01" id="delInstapayAmount" value="0" required>
+                  <label class="file-upload-label mt-2" for="delInstapayImg">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>صورة رصيد إنستاباي *</span>
+                  </label>
+                  <input type="file" id="delInstapayImg" accept="image/*" class="hidden-file-input" data-preview="delInstapayPreview">
+                  <img id="delInstapayPreview" class="img-preview hidden" alt="معاينة تسليم إنستاباي">
+                </div>
+
+                <div class="proof-box">
+                  <label for="delWalletAmount">2. تسليم محفظة كاش</label>
+                  <input type="number" min="0" step="0.01" id="delWalletAmount" value="0" required>
+                  <label class="file-upload-label mt-2" for="delWalletImg">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>صورة محفظة كاش *</span>
+                  </label>
+                  <input type="file" id="delWalletImg" accept="image/*" class="hidden-file-input" data-preview="delWalletPreview">
+                  <img id="delWalletPreview" class="img-preview hidden" alt="معاينة تسليم محفظة كاش">
+                </div>
+
+                <div class="proof-box">
+                  <label for="delFawryAmount">3. تسليم ماكينة فوري</label>
+                  <input type="number" min="0" step="0.01" id="delFawryAmount" value="0" required>
+                  <label class="file-upload-label mt-2" for="delFawryImg">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>صورة ماكينة فوري *</span>
+                  </label>
+                  <input type="file" id="delFawryImg" accept="image/*" class="hidden-file-input" data-preview="delFawryPreview">
+                  <img id="delFawryPreview" class="img-preview hidden" alt="معاينة تسليم فوري">
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. تحديد من سيكمل بعدك -->
+            <div class="sub-card mt-3 highlight-card">
+              <h4>4. تسليم العهدة للكاشير التالي</h4>
+              <div class="form-group mt-2 max-w-400">
+                <label for="nextCashierSelect">مين هيكمل بعديك في الوردية الجاية؟ *</label>
+                <select id="nextCashierSelect" required>
+                  <option value="">-- اختر الكاشير المستلم بعدك --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="total-strip grand mt-3">
+              <span>إجمالي التسليم الكلي للوردية:</span>
+              <strong id="delGrandTotalDisplay">0 ج.م</strong>
+            </div>
+
+            <button type="submit" id="finalSaveShiftBtn" class="btn btn-primary btn-block mt-3">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>حفظ وإرسال الوردية للمحاسب</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- صفحة 4: سجل الورديات (للقراءة فقط + مراسلة المحاسب) -->
+        <div id="cashierHistoryTab" class="tab-panel">
+          <div class="card-box">
+            <h2>سجل الورديات السابقة (للقراءة فقط)</h2>
+            <p class="text-muted">تفاصيل الاستلام والعمل والتسليم ونتيجة مراجعة المحاسب والعجز أو الزيادة</p>
+            <div id="cashierHistoryList" class="shifts-review-list mt-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== نافذة منبثقة (Modal) للتفاصيل والمحادثة ==================== -->
+  <div id="appModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">تفاصيل</h3>
+        <button type="button" id="closeModalBtn" class="icon-btn" aria-label="إغلاق النافذة">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
